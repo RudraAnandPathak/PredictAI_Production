@@ -52,6 +52,7 @@ def build_phase7(ws: Any, research: Any = None) -> Phase7Services:
     collab = CollaborationService(ctx, ws, access)
     reports = ReportService(ctx, ws, access, research.research if research is not None else None, registry, exam=exam, intelligence=intelligence)
     brain = BrainService(ctx, research.providers, research.consent) if research is not None else None
+    ws.assistant.brain = brain                              # the analyst's optional AI explanation goes through the Brain (Gemini under the person's consent and the request caps)
     predict = PredictionService(ctx, ws, exam, brain, research.consent if research is not None else None, research.research.engine.web_factory if research is not None else None)
     schedule = ScheduleService(ctx, ws, access, reports)
     collab.listeners.append(schedule.on_access_change)

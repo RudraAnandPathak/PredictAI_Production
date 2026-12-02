@@ -12,7 +12,7 @@ from ..identity.constants import Perm
 from ..identity.tokens import new_id
 from .assistant.answer import compose
 from .assistant.language import MAX_QUESTION, interpret
-from .assistant.providers import Explainer, build_explainer
+from .assistant.providers import BrainExplainer, Explainer, build_explainer
 from .assistant.verify import verify_facts
 from .constants import AEvent, Evidence, RunKind
 from .errors import not_found, plan_invalid
@@ -25,7 +25,18 @@ class AssistantService:
         self.an = analytics
         self.repo = analytics.repo
         self.ctx = analytics.ctx
+        self._fixed = explainer is not None                  # an explainer passed in (tests) is always used as given
         self.explainer = explainer or build_explainer(analytics.ctx.settings)
+        self.brain: Any = None                                # set by build_phase7 once the Brain exists; None means only the configured explainer is used
+
+    def _explainer_for(self, principal: Principal, project_id: Optional[str]) -> Explainer:
+        """The Brain (Gemini and the owner's other providers, under the person's own consent and the request caps) when it can answer; otherwise the configured Ollama server or none."""
+        if self._fixed or self.brain is None:
+            return self.explainer
+        via_brain = BrainExplainer(self.brain, principal, project_id)
+        if via_brain.describe().get("available"):
+            return via_brain
+        return self.explainer if self.explainer.describe().get("available") else via_brain      # neither can answer: via_brain says why
 
     def provider(self) -> Dict[str, Any]:
         return self.explainer.describe()
@@ -137,14 +148,15 @@ class AssistantService:
                     "The run and its evidence are saved for inspection; nothing was changed.")
         ai: Dict[str, Any] = {"requested": bool(use_ai), "used": False}
         if use_ai:
-            info = self.explainer.describe()
+            explainer = self._explainer_for(principal, asset["project_id"])
+            info = explainer.describe()
             ai["provider"] = info
             if not info.get("available"):
-                ai["reason"] = "No AI provider is configured on this server, so the standard explanation is shown. Your data was not sent anywhere."
+                ai["reason"] = (info.get("reason") or "No AI provider is configured on this server, ") + "so the standard explanation is shown. Your data was not sent anywhere."
             elif verification["status"] == "FAILED":
                 ai["reason"] = "Not used because the figures were not verified."
             else:
-                out = self.explainer.explain(question.strip(), answer["facts"], text)
+                out = explainer.explain(question.strip(), answer["facts"], text)
                 ai.update({"used": bool(out.get("text")), "text": out.get("text"), "reason": out.get("reason")})
         explanation = self._explain(run, verification, interp.steps) if verification["status"] != "FAILED" else explain("assistant_answer", {})
         payload = {"status": "answered", "intent": interp.intent, "steps": interp.steps, "notes": interp.notes, "run_id": run["id"], "evidence_status": evidence_status,
