@@ -7,6 +7,7 @@ import unittest
 from app.core.errors import AppError
 from app.modules.brain import BrainService
 from app.modules.providers import AdapterFactory, BreakerBoard, ProviderService
+from app.modules.providers.openai_compat import THINKING_HEADROOM
 from app.modules.providers.openai_compat import OpenAICompatAdapter
 from app.modules.providers.http import JsonHttp
 
@@ -102,7 +103,8 @@ class WireFormat(BrainBase):
         out = self.brain.ask(self.alice, self.pid, "synthesize", "Say hello.", [("S1", "Cells are small.")], max_tokens=77, temperature=0.3)
         self.assertTrue(out.ok)
         req, hdr = self.gem.requests[0], self.gem.headers[0]
-        self.assertEqual((req["model"], req["stream"], req["max_tokens"], req["temperature"]), ("gemini-fake-flash", False, 77, 0.3))
+        self.assertEqual((req["model"], req["stream"], req["max_tokens"], req["reasoning_effort"]), ("gemini-fake-flash", False, 77 + THINKING_HEADROOM, "low"))
+        self.assertNotIn("temperature", req)
         self.assertEqual([m["role"] for m in req["messages"]], ["system", "user"])
         self.assertIn('<source id="S1">', req["messages"][1]["content"])
         self.assertEqual(hdr["authorization"], f"Bearer {KEY}")

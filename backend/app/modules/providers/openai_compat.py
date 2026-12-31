@@ -11,6 +11,18 @@ from .base import Adapter, Completion, Embedded, ProviderError, estimate_units
 from .http import JsonHttp
 
 
+THINKING_HEADROOM = 2048
+HEADROOM_UP_TO = 8192                     # a request that already asks for this much has room to think and is left as it is
+
+
+def chat_options(model: str, max_tokens: int, temperature: float) -> Dict[str, Any]:
+    """Request settings that depend on the model family. Current Gemini models think before they answer: the thinking uses up the token limit (a small limit can end with no text at all), it cannot be
+    switched off, and Google has deprecated `temperature` for them and advises removing it. So a gemini-* model gets low effort, room to think and no temperature."""
+    if model.removeprefix("models/").startswith("gemini-"):
+        return {"max_tokens": max(max_tokens, min(max_tokens + THINKING_HEADROOM, HEADROOM_UP_TO)), "reasoning_effort": "low"}
+    return {"max_tokens": max_tokens, "temperature": temperature}
+
+
 class OpenAICompatAdapter(Adapter):
     kind = "openai_compatible"
 
@@ -29,7 +41,7 @@ class OpenAICompatAdapter(Adapter):
             raise ProviderError("PROVIDER_NO_MODEL", "No chat model is configured for this provider.")
         t0 = time.monotonic()
         data = self.http.request("POST", f"{self.base}/chat/completions", headers=self._auth(), timeout=timeout,
-                                 body={"model": self.model, "messages": list(messages), "temperature": temperature, "max_tokens": max_tokens, "stream": False})
+                                 body={"model": self.model, "messages": list(messages), **chat_options(self.model, max_tokens, temperature), "stream": False})
         choices = data.get("choices")
         msg = choices[0].get("message") if isinstance(choices, list) and choices and isinstance(choices[0], dict) else None
         text = msg.get("content") if isinstance(msg, dict) else None

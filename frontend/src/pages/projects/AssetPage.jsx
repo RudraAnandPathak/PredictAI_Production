@@ -16,17 +16,19 @@ import { CleaningPanel } from './CleaningPanel.jsx';
 import { HistoryPanel } from './HistoryPanel.jsx';
 import { ExtractionDetails } from './ExtractionDetails.jsx';
 import { ProfilePanel } from './ProfilePanel.jsx';
+import { AskDocumentPanel } from './AskDocumentPanel.jsx';
 
 const STATUS = { ready: ['badge--ok', 'Ready'], processing: ['badge--warn', 'Processing'], failed: ['badge--danger', 'Needs attention'] };
 
 export function AssetPage() {
   const { projectId, assetId } = useParams('/projects/:projectId/assets/:assetId');
   const initial = new URLSearchParams(window.location.search).get('tab');
-  const [tab, setTab] = useState(['details', 'profile', 'clean', 'history'].includes(initial) ? initial : 'view');
+  const [tab, setTab] = useState(['details', 'profile', 'clean', 'history', 'ask'].includes(initial) ? initial : 'view');
   const asset = useResource(() => workspace.assets.get(assetId), [assetId]);
   const project = useResource(() => workspace.projects.get(projectId), [projectId]);
   const archived = project.data?.status === 'archived';
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(1);
   const changed = () => { asset.reload({ quiet: true }); setRefresh((n) => n + 1); };
 
   const back = <p><Link to={`/projects/${encodeURIComponent(projectId)}`} className="btn btn--ghost">Back to project</Link></p>;
@@ -46,11 +48,12 @@ export function AssetPage() {
   const [cls, label] = STATUS[a.status] ?? ['badge--muted', a.status];
   const ready = a.status === 'ready';
   const tabs = [
-    { id: 'view', label: a.kind === 'dataset' ? 'Data' : 'Text', panel: ready ? (a.kind === 'dataset' ? <DatasetPreview key={`${a.current_version_id}-${refresh}`} asset={a} /> : <DocumentViewer asset={a} />) : <Unavailable asset={a} /> },
+    { id: 'view', label: a.kind === 'dataset' ? 'Data' : 'Text', panel: ready ? (a.kind === 'dataset' ? <DatasetPreview key={`${a.current_version_id}-${refresh}`} asset={a} /> : <DocumentViewer key={page} asset={a} initialPage={page} />) : <Unavailable asset={a} /> },
     ...(ready && a.kind === 'dataset' ? [
       { id: 'clean', label: 'Clean', panel: <CleaningPanel asset={a} readOnly={archived} onApplied={() => { changed(); setTab('history'); }} /> },
       { id: 'history', label: 'History', panel: <HistoryPanel asset={a} readOnly={archived} refreshKey={refresh} onChanged={() => { changed(); setTab('view'); }} /> },
     ] : []),
+    ...(ready && a.kind === 'document' ? [{ id: 'ask', label: 'Ask', panel: <AskDocumentPanel key={a.current_version_id} asset={a} onOpenPage={(p) => { setPage(p); setTab('view'); }} /> }] : []),
     ...(ready ? [{ id: 'profile', label: 'Profile', panel: <ProfilePanel key={a.current_version_id} asset={a} readOnly={archived} /> }] : []),
     { id: 'details', label: 'Details', panel: <ExtractionDetails asset={a} ready={ready} readOnly={archived} onChanged={() => asset.reload({ quiet: true })} /> },
   ];

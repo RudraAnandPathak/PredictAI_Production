@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field
 from ...core.envelope import success
 from ...core.request_context import request_id_from_scope
 from ...modules.identity.authorization import Principal
+from ...modules.phase7 import Phase7Services
 from ...modules.workspace.container import WorkspaceServices
-from ..deps import enforce_csrf, get_workspace, require_principal
+from ..deps import enforce_csrf, get_p7, get_workspace, require_principal
 
 router = APIRouter(tags=["analytics"], dependencies=[Depends(enforce_csrf)])
 
@@ -173,8 +174,8 @@ def insight_state(insight_id: str, body: InsightState, request: Request, princip
 
 # ---------------------------------------------------------------------------- assistant
 @router.post("/assets/{asset_id}/assistant/ask", summary="Ask a question about the data in plain language")
-def ask(asset_id: str, body: AskBody, request: Request, principal: Principal = Depends(require_principal), ws: WorkspaceServices = Depends(get_workspace)) -> dict:
-    return _ok(request, ws.assistant.ask(principal, asset_id, body.question, conversation_id=body.conversation_id, choices=body.choices, use_ai=body.use_ai, version_id=body.version_id))
+def ask(asset_id: str, body: AskBody, request: Request, principal: Principal = Depends(require_principal), p7: Phase7Services = Depends(get_p7)) -> dict:
+    return _ok(request, p7.ws.assistant.ask(principal, asset_id, body.question, conversation_id=body.conversation_id, choices=body.choices, use_ai=body.use_ai, version_id=body.version_id))
 
 
 @router.get("/assets/{asset_id}/assistant/conversations", summary="Earlier conversations about a dataset")
@@ -188,5 +189,5 @@ def conversation(conversation_id: str, request: Request, principal: Principal = 
 
 
 @router.get("/assistant/provider", summary="Whether an optional AI explanation provider is configured, and what it would receive")
-def provider(request: Request, principal: Principal = Depends(require_principal), ws: WorkspaceServices = Depends(get_workspace)) -> dict:
-    return _ok(request, ws.assistant.provider())
+def provider(request: Request, principal: Principal = Depends(require_principal), p7: Phase7Services = Depends(get_p7)) -> dict:
+    return _ok(request, p7.ws.assistant.provider(principal))

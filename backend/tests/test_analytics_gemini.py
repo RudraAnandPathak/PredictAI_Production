@@ -51,7 +51,7 @@ class AnalystViaGemini(BrainBase):
                 if len(v) > 5 and v not in ("North", "South", "East", "West"):
                     self.assertNotIn(v, sent)
         self.assertLess(len(sent), 4000)
-        self.assertEqual(req.get("temperature"), 0)
+        self.assertNotIn("temperature", req)                          # deprecated by Google for current Gemini models
         self.assertNotIn(KEY, sent)
         self.assertEqual(self.gem.headers[0]["authorization"], f"Bearer {KEY}")          # the key travels only in the header
         self.assertNotIn(KEY, json.dumps(self.h.rows("SELECT * FROM audit_events")))
