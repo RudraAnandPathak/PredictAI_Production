@@ -7,6 +7,7 @@ from typing import Any, Optional
 from .collab.access import AccessResolver
 from .collab.service import CollaborationService
 from .dashboard.service import DashboardService
+from .docanalyst.service import DocumentAnalyst
 from .brain.service import BrainService
 from .reviews.service import ReviewService
 from .notebook.service import NotebookService
@@ -40,6 +41,7 @@ class Phase7Services:
     predict: Any = None
     notebook: Any = None
     reviews: Any = None
+    documents: Any = None
 
 
 def build_phase7(ws: Any, research: Any = None) -> Phase7Services:
@@ -57,4 +59,5 @@ def build_phase7(ws: Any, research: Any = None) -> Phase7Services:
     schedule = ScheduleService(ctx, ws, access, reports)
     collab.listeners.append(schedule.on_access_change)
     return Phase7Services(ws=ws, access=access, registry=registry, research=research, reports=reports, exam=exam, intelligence=intelligence, collab=collab, schedule=schedule,
-                          dashboard=DashboardService(ctx, ws, access), owner=OwnerOpsService(ctx, ws), monitoring=MonitoringService(ctx, ws, access, registry), forecast=ForecastService(ctx, ws), brain=brain, predict=predict, notebook=NotebookService(ctx, brain), reviews=ReviewService(ctx))
+                          dashboard=DashboardService(ctx, ws, access), owner=OwnerOpsService(ctx, ws), monitoring=MonitoringService(ctx, ws, access, registry), forecast=ForecastService(ctx, ws), brain=brain, predict=predict, notebook=NotebookService(ctx, brain), reviews=ReviewService(ctx),
+                          documents=DocumentAnalyst(ctx, research.retrieval, brain) if research is not None else None)

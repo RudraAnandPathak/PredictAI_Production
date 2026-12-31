@@ -12,10 +12,9 @@ from ...core.envelope import success
 from ...core.request_context import request_id_from_scope
 from ...modules.conversations.service import ConversationHub
 from ...modules.identity.authorization import Principal
+from ...modules.phase7 import Phase7Services
 from ...modules.research_intelligence.reasoning.assistant import Assistant
-from ...modules.research.container import ResearchServices
-from ...modules.workspace.container import WorkspaceServices
-from ..deps import enforce_csrf, get_research, get_workspace, require_principal
+from ..deps import enforce_csrf, get_p7, require_principal
 
 router = APIRouter(prefix="/conversations", tags=["conversations"], dependencies=[Depends(enforce_csrf)])
 
@@ -40,8 +39,9 @@ def _ok(request: Request, data: dict) -> dict:
     return success(data, request_id_from_scope(request.scope))
 
 
-def _hub(ws: WorkspaceServices = Depends(get_workspace), rs: ResearchServices = Depends(get_research)) -> ConversationHub:
-    return ConversationHub(rs.ctx, ws.assistant, Assistant(rs.ctx, router_factory=rs.providers.router))
+def _hub(p7: Phase7Services = Depends(get_p7)) -> ConversationHub:
+    rs = p7.research
+    return ConversationHub(rs.ctx, p7.ws.assistant, Assistant(rs.ctx, router_factory=rs.providers.router))
 
 
 @router.get("", summary="Every conversation of the signed-in person, newest first; q searches titles and messages")

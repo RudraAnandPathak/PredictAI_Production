@@ -15,6 +15,26 @@ from .base import ProviderError
 Resolver = Optional[Callable[[str, int], list]]
 
 
+def rejection(raw: bytes) -> ProviderError:
+    """Why a request was refused with a 4xx, as one of a few fixed codes. The service's own words are read to choose the code and are never passed on, because they can repeat parts of the request."""
+    try:
+        data = json.loads(raw.decode("utf-8", "replace"))
+    except ValueError:
+        data = None
+    if isinstance(data, list) and data:                                                      # Google's OpenAI-compatible endpoint can wrap the error in a list
+        data = data[0]
+    err = data.get("error") if isinstance(data, dict) else None
+    err = err if isinstance(err, dict) else {}
+    details = err.get("details") if isinstance(err.get("details"), list) else []
+    reasons = {str(d.get("reason")) for d in details if isinstance(d, dict)}
+    message, status = str(err.get("message") or "").lower(), str(err.get("status") or "")
+    if "API_KEY_INVALID" in reasons or "api key not valid" in message or "api key expired" in message:
+        return ProviderError("PROVIDER_KEY_INVALID", "The provider says the API key is not valid.")
+    if status == "FAILED_PRECONDITION" or "location is not supported" in message:
+        return ProviderError("PROVIDER_ACCOUNT", "The provider account cannot be used here (location or billing).")
+    return ProviderError("PROVIDER_REQUEST_REJECTED", "The provider rejected the request.")
+
+
 class JsonHttp:
     def __init__(self, *, allow_private: bool, resolver: Resolver = None) -> None:
         self.allow_private, self.resolver = allow_private, resolver
@@ -65,7 +85,7 @@ class JsonHttp:
         if status >= 500:
             raise ProviderError("PROVIDER_SERVER_ERROR", "The provider reported an internal error.", retryable=True)
         if status >= 400:
-            raise ProviderError("PROVIDER_REQUEST_REJECTED", "The provider rejected the request.")
+            raise rejection(raw)
         try:
             data = json.loads(raw.decode("utf-8", "replace"))
         except ValueError as e:

@@ -68,6 +68,7 @@ export const phase7Api = (client) => {
       prediction: (predictionId) => get(`/exam/predictions/${id(predictionId)}`),
       predictedPaper: (predictionId, body) => call('POST', `/exam/predictions/${id(predictionId)}/paper`, body ?? {}, LONG),
     },
+    askDocument: (assetId, body) => call('POST', `/assets/${id(assetId)}/ask-document`, body, LONG),
     brain: {
       status: () => get('/brain/status'),
       setupGemini: (body) => call('POST', '/brain/setup/gemini', body, LONG),

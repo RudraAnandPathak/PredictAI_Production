@@ -89,6 +89,11 @@ class RetrievalService:
         self._attach_dense(index, row)
         return asset, version, index, built
 
+    def open_index(self, principal: Principal, asset_id: str) -> Tuple[Dict[str, Any], DocIndex]:
+        """The person's own document and its passages (built on first use), for features that need the passages themselves."""
+        asset, _, index, _ = self._load(principal, asset_id)
+        return asset, index
+
     def _build(self, principal: Principal, asset, version, ext) -> DocIndex:
         self.ctx.limiter.hit("retrieval_build:user", principal.user_id)
         _, _, _, doc = self.views.document_json(principal, asset["id"], version["id"])

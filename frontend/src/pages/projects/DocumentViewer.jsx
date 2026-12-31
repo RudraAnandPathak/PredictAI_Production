@@ -6,8 +6,8 @@ import { useResource } from '../../features/identity/useResource.js';
 import { describeError } from '../../features/identity/validation.js';
 import { confidenceTone, describePage } from '../../features/workspace/extraction.js';
 
-export function DocumentViewer({ asset }) {
-  const [page, setPage] = useState(1);
+export function DocumentViewer({ asset, initialPage = 1 }) {
+  const [page, setPage] = useState(initialPage);
   const result = useResource(() => workspace.assets.pages(asset.id, { start: page, limit: 1 }), [asset.id, page]);
   const structure = useResource(() => workspace.assets.structure(asset.id), [asset.id]);
   if (result.loading && !result.data) return <PageLoading label="Loading text…" />;

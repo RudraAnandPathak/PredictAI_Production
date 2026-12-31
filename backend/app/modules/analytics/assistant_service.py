@@ -38,8 +38,9 @@ class AssistantService:
             return via_brain
         return self.explainer if self.explainer.describe().get("available") else via_brain      # neither can answer: via_brain says why
 
-    def provider(self) -> Dict[str, Any]:
-        return self.explainer.describe()
+    def provider(self, principal: Principal) -> Dict[str, Any]:
+        """What the Ask screen shows: the provider that would really be used for this person, Brain included."""
+        return self._explainer_for(principal, None).describe()
 
     # ------------------------------------------------------------------ conversations
     def _conversation(self, principal: Principal, conversation_id: Any, asset: Mapping[str, Any]):

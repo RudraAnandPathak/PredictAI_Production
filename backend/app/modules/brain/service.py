@@ -33,6 +33,17 @@ SKIP_TEXT = {
 }
 
 
+FAIL_TEXT = {
+    "PROVIDER_KEY_INVALID": "the API key is not valid; create a new one in Google AI Studio and check the server's environment variable for a stray space",
+    "PROVIDER_AUTH": "the API key was refused or lacks permission",
+    "PROVIDER_ACCOUNT": "the provider account needs attention: its location is not supported or billing is required",
+    "PROVIDER_NOT_FOUND": "the model name does not exist or was retired; pick another from Owner → Brain → List models",
+    "PROVIDER_REQUEST_REJECTED": "the request was refused, often because this model does not support chat; try another model in Owner → Brain",
+    "PROVIDER_RATE_LIMITED": "the provider's own quota is used up for now",
+    "PROVIDER_EMPTY": "the model returned no text",
+}
+
+
 @dataclass
 class Answer:
     ok: bool
@@ -77,7 +88,7 @@ class BrainService:
                 reasons.append(f"{s['provider']}: {SKIP_TEXT.get(s['reason'], s['reason'])}")
         for t in out.trace:
             if t.get("outcome") != "ok":
-                reasons.append(f"{t['provider']}: the request failed ({t.get('code')})")
+                reasons.append(f"{t['provider']}: the request failed ({t.get('code')})" + (f": {FAIL_TEXT[t['code']]}" if t.get("code") in FAIL_TEXT else ""))
         if not out.ok and not out.trace and not reasons:
             reasons.append("no AI provider is set up")
         return Answer(ok=out.ok, text=out.text if out.ok else None, provider=out.provider, model=out.model, deterministic=not out.ok, reasons=reasons, trace=out.trace, units_in=out.units_in, units_out=out.units_out)
@@ -117,7 +128,9 @@ class BrainService:
             "ready": ready, "configured": row is not None, "blocked_by": blocked, "for_you": {"external_ai": person_ext, "note": blocked_for_you},
             "fallback": {"providers": others, "built_in": "When Gemini cannot answer, PredictAI tries these, then its built-in rules. Every feature still works with the rules alone."},
             "data_notice": P.FREE_TIER_NOTICE, "cost_notice": P.COST_NOTICE, "can_manage": owner,
-            "features": [{"feature": "Exam prediction: predicted questions", "uses_brain": True, "needs": "allow external AI"},
+            "features": [{"feature": "Document analyst (Ask tab on a document)", "uses_brain": True, "needs": "allow external AI"},
+                         {"feature": "Data analyst: reworded answers", "uses_brain": True, "needs": "allow external AI and the tick box in the Ask tab"},
+                         {"feature": "Exam prediction: predicted questions", "uses_brain": True, "needs": "allow external AI"},
                          {"feature": "Research assistant and analysis", "uses_brain": True, "needs": "the research workspace's AI data policy set to external allowed (a separate switch)"},
                          {"feature": "Search by meaning (embeddings)", "uses_brain": False, "needs": "an embedding model; not set by this preset"}]}
         if pub:

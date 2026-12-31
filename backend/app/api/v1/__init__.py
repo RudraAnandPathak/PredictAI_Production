@@ -1,7 +1,7 @@
 """Version 1 of the public API. Routers are added here as modules arrive."""
 from fastapi import APIRouter
 
-from . import ai, analytics, assets, brain, notebook, reviews, conversations, auth, dashboard, owner_ops, health, exam, intelligence, interfaces, me, oauth, owner, predictive, projects, monitoring, registry, reports, research, research_workspaces, research_intelligence, dev, retrieval, schedules, workspaces, world
+from . import ai, analytics, assets, brain, notebook, reviews, conversations, auth, dashboard, docanalyst, owner_ops, health, exam, intelligence, interfaces, me, oauth, owner, predictive, projects, monitoring, registry, reports, research, research_workspaces, research_intelligence, dev, retrieval, schedules, workspaces, world
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -23,6 +23,7 @@ api_router.include_router(registry.router)
 api_router.include_router(monitoring.router)
 api_router.include_router(brain.router)
 api_router.include_router(notebook.router)
+api_router.include_router(docanalyst.router)
 api_router.include_router(reviews.router)
 api_router.include_router(workspaces.router)
 api_router.include_router(schedules.router)

@@ -6,6 +6,7 @@ import { RowsPanel } from '../../components/analytics/RowsPanel.jsx';
 import { Explanation } from '../../components/ui/Explanation.jsx';
 import { useResource } from '../../features/identity/useResource.js';
 import { describeError } from '../../features/identity/validation.js';
+import { providerView } from '../../features/workspace/askDocument.js';
 import { EVIDENCE_LABEL } from '../../features/analytics/format.js';
 
 const EXAMPLES = ['Which columns have missing values?', 'Are there outliers?', 'What is the average of each numeric column?', 'Which columns are most related?'];
@@ -37,7 +38,7 @@ function Answer({ turn, onChoose, onRows }) {
   return (
     <div className="msg msg--assistant">
       <p className="msg__text">{a.ai?.used ? a.ai.text : a.text}</p>
-      {a.ai?.used ? <p className="muted">Wording by a local AI model; every figure was checked against the calculated results. <details><summary>Standard answer</summary>{a.text}</details></p> : null}
+      {a.ai?.used ? <p className="muted">Wording by {providerView(a.ai.provider)?.name ?? 'an AI model'}; every figure was checked against the calculated results. <details><summary>Standard answer</summary>{a.text}</details></p> : null}
       {a.ai?.reason && !a.ai.used ? <p className="muted">{a.ai.reason}</p> : null}
       {a.caveats?.length ? <ul className="warnings">{a.caveats.map((c, i) => <li key={i}>{c}</li>)}</ul> : null}
       <Verification v={a.verification} />
@@ -71,7 +72,7 @@ export function AskTab({ schema }) {
   const provider = useResource(() => analytics.provider(), []);
   const history = useResource(() => analytics.conversations(schema.asset_id), [schema.asset_id]);
   useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }); }, [turns.length]);
-  const ai = provider.data;
+  const ai = providerView(provider.data);
 
   async function send(question, choices) {
     setBusy(true); setError('');
